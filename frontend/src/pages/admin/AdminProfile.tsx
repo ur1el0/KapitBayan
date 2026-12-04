@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Building2, Camera, Mail, ShieldCheck, UserRound } from 'lucide-react';
 import { axiosPrivate } from '../../api/axios';
 import { useAuth } from '../../context/auth-context';
-import { getMediaUrl } from '../../utils/media-url';
+import { getMediaUrl, sanitizeImageUrl } from '../../utils/media-url';
 
 const MAX_PROFILE_PICTURE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export const AdminProfile: React.FC = () => {
     const { user, updateUser } = useAuth();
@@ -77,8 +78,8 @@ export const AdminProfile: React.FC = () => {
         const file = event.target.files?.[0];
         event.target.value = '';
         if (!file) return;
-        if (!file.type.startsWith('image/')) {
-            setFeedback({ type: 'error', message: 'Choose an image file for your profile picture.' });
+        if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
+            setFeedback({ type: 'error', message: 'Choose a JPEG, PNG, or WEBP image for your profile picture.' });
             return;
         }
         if (file.size > MAX_PROFILE_PICTURE_BYTES) {
@@ -90,7 +91,7 @@ export const AdminProfile: React.FC = () => {
         void savePicture(file);
     };
 
-    const displayedPicture = previewUrl || getMediaUrl(profilePicture, axiosPrivate.defaults.baseURL);
+    const displayedPicture = sanitizeImageUrl(previewUrl) || getMediaUrl(profilePicture, axiosPrivate.defaults.baseURL);
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6 pb-4">

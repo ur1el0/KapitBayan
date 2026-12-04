@@ -113,7 +113,7 @@ export const Announcements: React.FC = () => {
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
-            if (!file.type.startsWith('image/')) {
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
                 toast.error('Please upload a valid image file (PNG, JPG, WebP).');
                 return;
             }
