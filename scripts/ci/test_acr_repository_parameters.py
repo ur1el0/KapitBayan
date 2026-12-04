@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from check_acr_repository_parameters import (
     PreflightError,
@@ -89,7 +90,9 @@ class ValidateRepositoryNameTests(unittest.TestCase):
 class LoadRepositoryParametersTests(unittest.TestCase):
     def write_json(self, directory: str, content: str) -> Path:
         path = Path(directory) / "deployment.parameters.json"
-        path.write_text(content, encoding="utf-8")
+        patcher = patch.object(Path, "read_text", return_value=content)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         return path
 
     def test_loads_two_distinct_literal_repository_names(self) -> None:
@@ -182,7 +185,13 @@ class LoadRepositoryParametersTests(unittest.TestCase):
 class CommandLineTests(unittest.TestCase):
     def write_parameter_file(self, directory: str, backend: Any, frontend: Any) -> Path:
         path = Path(directory) / "deployment.parameters.json"
-        path.write_text(json.dumps(make_parameter_document(backend, frontend)), encoding="utf-8")
+        patcher = patch.object(
+            Path,
+            "read_text",
+            return_value=json.dumps(make_parameter_document(backend, frontend)),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
         return path
 
     def test_success_message_does_not_echo_repository_names(self) -> None:
