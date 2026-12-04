@@ -29,6 +29,28 @@ REPORT_METRIC_LABELS = {
 }
 ALL_REPORT_METRICS = tuple(REPORT_METRIC_LABELS.keys())
 
+ACCOMPLISHMENT_REPORT_FILTER_ERRORS = {
+    "unsupported_metrics": "One or more requested report metric filters are unsupported.",
+    "incomplete_date_range": "Both start_date and end_date are required for custom date filtering.",
+    "invalid_date_format": "Invalid date format. Expected YYYY-MM-DD.",
+    "reversed_date_range": "End date cannot be earlier than start date.",
+    "invalid_year_month": "Year and month must be valid integers.",
+    "year_out_of_range": "Year must be between 2000 and 2100.",
+    "month_out_of_range": "Month must be between 1 and 12.",
+}
+
+
+class AccomplishmentReportFilterError(ValueError):
+    """Domain validation error with a static code mapped to safe API text."""
+
+    def __init__(self, code: str):
+        self.code = code
+        message = ACCOMPLISHMENT_REPORT_FILTER_ERRORS.get(
+            code,
+            "Invalid accomplishment report filter parameters.",
+        )
+        super().__init__(message)
+
 
 def parse_report_metrics(metrics_param=None) -> list[str]:
     """Validate and resolve requested report metric filters, defaulting to all metrics."""
@@ -42,7 +64,7 @@ def parse_report_metrics(metrics_param=None) -> list[str]:
         return list(ALL_REPORT_METRICS)
     invalid = [item for item in raw_items if item not in REPORT_METRIC_LABELS]
     if invalid:
-        raise ValueError(f"Unsupported report filter(s): {', '.join(invalid)}.")
+        raise AccomplishmentReportFilterError("unsupported_metrics")
     # Preserve canonical display order and deduplicate
     selected_set = set(raw_items)
     return [metric for metric in ALL_REPORT_METRICS if metric in selected_set]
@@ -58,11 +80,22 @@ def parse_report_period(
     """Resolve either an explicit Manila date range or a monthly (year, month) window."""
     if start_date_param or end_date_param:
         if not (start_date_param and end_date_param):
-            raise ValueError("Both start_date and end_date are required for custom date filtering.")
-        start_d = start_date_param if isinstance(start_date_param, date) else date.fromisoformat(str(start_date_param).strip())
-        end_d = end_date_param if isinstance(end_date_param, date) else date.fromisoformat(str(end_date_param).strip())
+            raise AccomplishmentReportFilterError("incomplete_date_range")
+        try:
+            start_d = (
+                start_date_param
+                if isinstance(start_date_param, date)
+                else date.fromisoformat(str(start_date_param).strip())
+            )
+            end_d = (
+                end_date_param
+                if isinstance(end_date_param, date)
+                else date.fromisoformat(str(end_date_param).strip())
+            )
+        except (TypeError, ValueError):
+            raise AccomplishmentReportFilterError("invalid_date_format") from None
         if end_d < start_d:
-            raise ValueError("End date cannot be earlier than start date.")
+            raise AccomplishmentReportFilterError("reversed_date_range")
         period_start = datetime.combine(start_d, time.min, tzinfo=MANILA_TIME_ZONE)
         period_end_exclusive = datetime.combine(end_d + timedelta(days=1), time.min, tzinfo=MANILA_TIME_ZONE)
         if start_d == end_d:
@@ -98,12 +131,15 @@ def parse_report_period(
 def parse_report_year_month(year_param=None, month_param=None, now=None):
     """Validate and return ``(year, month)`` in Manila time, defaulting to current month."""
     manila_now = timezone.localtime(now or timezone.now(), MANILA_TIME_ZONE)
-    year = manila_now.year if year_param in (None, "") else int(year_param)
-    month = manila_now.month if month_param in (None, "") else int(month_param)
+    try:
+        year = manila_now.year if year_param in (None, "") else int(year_param)
+        month = manila_now.month if month_param in (None, "") else int(month_param)
+    except (TypeError, ValueError):
+        raise AccomplishmentReportFilterError("invalid_year_month") from None
     if year < 2000 or year > 2100:
-        raise ValueError("Year must be between 2000 and 2100.")
+        raise AccomplishmentReportFilterError("year_out_of_range")
     if month < 1 or month > 12:
-        raise ValueError("Month must be between 1 and 12.")
+        raise AccomplishmentReportFilterError("month_out_of_range")
     return year, month
 
 
