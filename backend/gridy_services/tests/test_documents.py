@@ -945,3 +945,44 @@ class DocumentRequestAPITests(ServiceAPIBaseTestCase):
         self.assertEqual(put_resp.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
         doc.refresh_from_db()
         self.assertEqual(doc.purpose, "Original Purpose")
+
+    def test_resident_cannot_reference_foreign_or_inactive_offering_id(self):
+        barangay = self._assign_shared_barangay()
+        other_barangay = Barangay.objects.create(name="Foreign Offering Barangay")
+        foreign_offering = DocumentServiceOffering.objects.create(
+            barangay=other_barangay,
+            document_type="Barangay Clearance",
+            is_active=True,
+        )
+        inactive_offering = DocumentServiceOffering.objects.create(
+            barangay=barangay,
+            document_type="Certificate of Residency",
+            is_active=False,
+        )
+
+        self.client.force_login(self.resident)
+        url = reverse("document-request-list")
+
+        foreign_resp = self.client.post(
+            url,
+            {
+                "document_type": "Barangay Clearance",
+                "purpose": "Employment",
+                "offering_id": foreign_offering.pk,
+            },
+            format="json",
+        )
+        self.assertEqual(foreign_resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("offering_id", foreign_resp.data)
+
+        inactive_resp = self.client.post(
+            url,
+            {
+                "document_type": "Certificate of Residency",
+                "purpose": "Employment",
+                "offering_id": inactive_offering.pk,
+            },
+            format="json",
+        )
+        self.assertEqual(inactive_resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("offering_id", inactive_resp.data)

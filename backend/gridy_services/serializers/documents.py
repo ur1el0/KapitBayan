@@ -199,6 +199,16 @@ class DocumentRequestSerializer(FeePolicyValidationMixin, serializers.ModelSeria
         fields = super().get_fields()
         if self.instance is not None:
             fields['offering_id'].read_only = True
+        else:
+            request = self.context.get("request")
+            user = getattr(request, "user", None)
+            if user and user.is_authenticated and user.barangay_id is not None:
+                fields['offering_id'].queryset = DocumentServiceOffering.objects.filter(
+                    barangay_id=user.barangay_id,
+                    is_active=True,
+                )
+            else:
+                fields['offering_id'].queryset = DocumentServiceOffering.objects.none()
         return fields
 
     def validate(self, attrs):
