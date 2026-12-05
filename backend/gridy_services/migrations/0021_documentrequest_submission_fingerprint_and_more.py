@@ -208,6 +208,7 @@ def backfill_scope_and_check_duplicates(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    atomic = False
 
     dependencies = [
         ('gridy_auth', '0027_resident_guardianship_review'),
