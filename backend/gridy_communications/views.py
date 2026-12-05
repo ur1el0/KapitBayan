@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 class PublicAnnouncementListView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "public_read"
 
     @extend_schema(responses=PublicAnnouncementSerializer(many=True))
     def get(self, request, barangay_id):
@@ -52,6 +53,7 @@ class PublicAnnouncementListView(APIView):
 
 class PublicAnnouncementDetailView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "public_read"
 
     @extend_schema(responses=PublicAnnouncementSerializer)
     def get(self, request, announcement_id):

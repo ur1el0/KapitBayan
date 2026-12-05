@@ -53,13 +53,14 @@ def get_test_use_sqlite():
 
 
 def get_allowed_hosts(debug=False, raw_hosts=None, render_hostname=None):
+    explicit_hosts = raw_hosts is not None or 'ALLOWED_HOSTS' in os.environ
     if raw_hosts is None:
         if debug:
             raw_hosts = env.list('ALLOWED_HOSTS', default=['gridy-backend.onrender.com', 'localhost', '127.0.0.1'])
         else:
             raw_hosts = env.list('ALLOWED_HOSTS', default=['gridy-backend.onrender.com'])
-    hosts = list(dict.fromkeys(raw_hosts))
-    if 'gridy-backend.onrender.com' not in hosts:
+    hosts = list(dict.fromkeys(host for host in raw_hosts if host))
+    if not explicit_hosts and 'gridy-backend.onrender.com' not in hosts:
         hosts.append('gridy-backend.onrender.com')
     if debug:
         for local_host in ['localhost', '127.0.0.1']:
@@ -302,6 +303,7 @@ REST_FRAMEWORK = {
         'barangay_onboarding_verification': '10/hour',
         'certificate_verification': '60/minute',
         'kiosk_intake': '20/hour',
+        'public_read': '120/minute',
     }
 }
 

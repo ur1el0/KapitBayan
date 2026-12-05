@@ -11,6 +11,7 @@ from gridy_services.serializers import PublicQueueStatusSerializer
 class PublicQueueStatusView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_scope = "public_read"
 
     @extend_schema(
         summary="Get public queue status for one barangay",
