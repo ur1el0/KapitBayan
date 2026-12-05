@@ -3,7 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { AlertTriangle, FileText, Loader2, Package, Printer, ShieldCheck, TicketCheck, UsersRound } from 'lucide-react';
 import { LanguageSwitcher } from '../../components/language/LanguageSwitcher';
 import { useLanguage } from '../../context/language-context';
-import { resolveApiBaseUrl } from '../../api/axios';
+import { DISCOVERY_TIMEOUT_MS, resolveApiBaseUrl } from '../../api/axios';
 
 type Service = 'queue' | 'documents' | 'equipment' | 'reports';
 type PublicBarangay = { id: number; name: string; municipality: string; province: string };
@@ -112,11 +112,14 @@ export function PublicKiosk() {
     const loadBarangays = useCallback(async () => {
         setDirectoryLoading(true);
         setDirectoryError(false);
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT_MS);
         try {
             const response = await fetch(`${resolveApiBaseUrl()}/auth/public/barangays/`, {
                 method: 'GET',
                 credentials: 'omit',
                 headers: { Accept: 'application/json' },
+                signal: controller.signal,
             });
             if (!response.ok) throw new Error('directory unavailable');
             const payload = await response.json();
@@ -126,6 +129,7 @@ export function PublicKiosk() {
         } catch {
             setDirectoryError(true);
         } finally {
+            window.clearTimeout(timeoutId);
             setDirectoryLoading(false);
         }
     }, []);

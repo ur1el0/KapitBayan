@@ -23,7 +23,19 @@ export function resolveApiBaseUrl(
 }
 
 const BASE_URL = resolveApiBaseUrl();
-const REQUEST_TIMEOUT_MS = 35_000;
+export const REQUEST_TIMEOUT_MS = 35_000;
+export const DISCOVERY_TIMEOUT_MS = 7_000;
+
+export function isTransientBackendError(error: unknown): boolean {
+    if (!axios.isAxiosError(error)) {
+        return error instanceof Error && error.name === 'AbortError';
+    }
+    const status = error.response?.status;
+    if (status === 502 || status === 503 || status === 504) {
+        return true;
+    }
+    return error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' || error.code === 'ERR_NETWORK';
+}
 
 export const axiosPrivate = axios.create({
     baseURL: BASE_URL,
@@ -38,6 +50,19 @@ export const axiosPublic = axios.create({
     headers: { 'Content-Type': 'application/json' },
     withCredentials: true,
 });
+
+axiosPublic.interceptors.request.use(
+    (config) => {
+        if (
+            config.method?.toUpperCase() === 'GET'
+            && (config.timeout === undefined || config.timeout === REQUEST_TIMEOUT_MS)
+        ) {
+            config.timeout = DISCOVERY_TIMEOUT_MS;
+        }
+        return config;
+    },
+    (error) => Promise.reject(error),
+);
 
 axiosPublic.interceptors.response.use(
     (response) => {
