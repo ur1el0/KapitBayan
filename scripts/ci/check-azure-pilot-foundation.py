@@ -298,7 +298,11 @@ def main() -> None:
         (
             resource
             for resource in by_type["microsoft.network/privatednszones"]
-            if ".postgres.database.azure.com" in arm_expression(resource.get("name"))
+            if re.search(
+                r"\.postgres\.database\.azure\.com'(?:,\s*parameters\('[^']+'\)\)\]|\]?$)",
+                arm_expression(resource.get("name")).strip(),
+                re.IGNORECASE,
+            )
         ),
         None,
     )
@@ -556,11 +560,11 @@ def main() -> None:
         zone_id = arm_expression(
             configs[0].get("properties", {}).get("privateDnsZoneId")
         ).casefold()
-        if "privatelink.azurecr.io" in zone_id:
+        if re.search(r"'microsoft\.network/privatednszones',\s*'privatelink\.azurecr\.io'", zone_id):
             group_zone_targets.add("acr")
             if "acrprivateendpointname" not in group_name:
                 fail("ACR private DNS group must be attached to the ACR endpoint")
-        elif "privatelink.vaultcore.azure.net" in zone_id:
+        elif re.search(r"'microsoft\.network/privatednszones',\s*'privatelink\.vaultcore\.azure\.net'", zone_id):
             group_zone_targets.add("keyvault")
             if "keyvaultprivateendpointname" not in group_name:
                 fail("Key Vault private DNS group must be attached to the Key Vault endpoint")

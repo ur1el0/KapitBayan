@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, Calendar, Loader2, Upload, X } from 'lucide-react';
 import type { PaymentRecipient } from './types';
 import { useLanguage } from '../../context/language-context';
+import { sanitizeImageUrl } from '../../utils/media-url';
 
 export interface PaymentReferenceFormProps {
     requestId: number;
@@ -310,11 +311,11 @@ export const PaymentReferenceForm: React.FC<PaymentReferenceFormProps> = ({
                                     : 'border-slate-300 hover:border-slate-400 bg-white'
                             }`}
                         >
-                            {proofFile && previewUrl ? (
+                            {proofFile && sanitizeImageUrl(previewUrl) ? (
                                 <div className="flex items-center justify-between gap-3 text-left">
                                     <div className="flex items-center gap-3 min-w-0">
                                         <img
-                                            src={previewUrl}
+                                            src={sanitizeImageUrl(previewUrl) ?? undefined}
                                             alt={t('Receipt preview thumbnail')}
                                             className="w-12 h-12 object-cover rounded-lg border border-slate-200"
                                         />

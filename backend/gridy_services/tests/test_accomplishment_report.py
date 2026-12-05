@@ -408,3 +408,30 @@ class AccomplishmentReportAPITests(APITestCase):
         self.assertIn("'=CMD|' /C calc'!A0", csv_text)
         self.assertIn("'+HYPERLINK(", csv_text)
         self.assertIn("' @SUM(1+1)", csv_text)
+
+    def test_invalid_filter_parameters_return_sanitized_validation_errors(self):
+        self.client.force_login(self.admin)
+
+        invalid_year = self.client.get(self.report_url, {"year": "not-a-year", "month": "10"})
+        self.assertEqual(invalid_year.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            invalid_year.data["detail"],
+            "Year and month must be valid integers.",
+        )
+
+        invalid_date = self.client.get(
+            self.report_url,
+            {"start_date": "bad-date-value", "end_date": "2026-10-31"},
+        )
+        self.assertEqual(invalid_date.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            invalid_date.data["detail"],
+            "Invalid date format. Expected YYYY-MM-DD.",
+        )
+
+        invalid_metric = self.client.get(
+            self.report_url,
+            {"year": 2026, "month": 10, "metrics": "<script>alert(1)</script>"},
+        )
+        self.assertEqual(invalid_metric.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn("<script>", str(invalid_metric.data["detail"]))

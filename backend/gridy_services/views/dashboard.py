@@ -11,6 +11,8 @@ from gridy_auth.models import Resident, User
 from gridy_auth.permissions import IsBarangayOfficial
 from gridy_reports.models import IssueReport
 from gridy_services.accomplishment_report import (
+    ACCOMPLISHMENT_REPORT_FILTER_ERRORS,
+    AccomplishmentReportFilterError,
     build_accomplishment_report,
     build_safe_report_filename,
     render_accomplishment_report_csv,
@@ -181,8 +183,12 @@ def _get_scoped_accomplishment_report_for_request(request):
             end_date=request.query_params.get("end_date"),
             metrics=request.query_params.get("metrics"),
         )
-    except (TypeError, ValueError) as exc:
-        raise ValidationError({"detail": str(exc)})
+    except AccomplishmentReportFilterError as exc:
+        detail = ACCOMPLISHMENT_REPORT_FILTER_ERRORS.get(
+            exc.code,
+            "Invalid accomplishment report filter parameters.",
+        )
+        raise ValidationError({"detail": detail}) from None
 
 
 @extend_schema(

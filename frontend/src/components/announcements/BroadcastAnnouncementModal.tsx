@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { Megaphone, Upload, X } from 'lucide-react';
 import { useModalFocus } from '../../hooks/useModalFocus';
+import { sanitizeImageUrl } from '../../utils/media-url';
 
 export interface BroadcastAnnouncementModalProps {
     mode?: 'create' | 'edit';
@@ -37,7 +38,7 @@ export const BroadcastAnnouncementModal: React.FC<BroadcastAnnouncementModalProp
 }) => {
     const announcementDialogTitleId = useId();
     const announcementDialogRef = useModalFocus<HTMLDivElement>(true, onClose);
-    const displayedImage = imagePreview || existingImageUrl || null;
+    const displayedImage = sanitizeImageUrl(imagePreview) || sanitizeImageUrl(existingImageUrl);
     const isEditing = mode === 'edit';
 
     return (

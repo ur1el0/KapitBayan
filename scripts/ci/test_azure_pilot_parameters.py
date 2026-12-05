@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from check_azure_pilot_parameters import (
     load_azure_pilot_parameters,
@@ -48,7 +49,11 @@ class AzurePilotParameterTests(unittest.TestCase):
         return path
 
     def write_document(self, directory: str, document: dict[str, Any]) -> Path:
-        return self.write_json(directory, json.dumps(document))
+        path = Path(directory) / "pilot.parameters.json"
+        patcher = patch.object(Path, "read_text", return_value=json.dumps(document))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return path
 
     def test_accepts_disjoint_subnets_contained_in_vnet(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
