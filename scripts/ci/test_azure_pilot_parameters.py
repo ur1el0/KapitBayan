@@ -45,15 +45,13 @@ def make_parameter_document(
 class AzurePilotParameterTests(unittest.TestCase):
     def write_json(self, directory: str, content: str) -> Path:
         path = Path(directory) / "pilot.parameters.json"
-        path.write_text(content, encoding="utf-8")
-        return path
-
-    def write_document(self, directory: str, document: dict[str, Any]) -> Path:
-        path = Path(directory) / "pilot.parameters.json"
-        patcher = patch.object(Path, "read_text", return_value=json.dumps(document))
+        patcher = patch.object(Path, "read_text", return_value=content)
         patcher.start()
         self.addCleanup(patcher.stop)
         return path
+
+    def write_document(self, directory: str, document: dict[str, Any]) -> Path:
+        return self.write_json(directory, json.dumps(document))
 
     def test_accepts_disjoint_subnets_contained_in_vnet(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
