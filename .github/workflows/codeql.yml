@@ -48,7 +48,7 @@ jobs:
         - language: c-cpp
           build-mode: none
         - language: java-kotlin
-          build-mode: manual
+          build-mode: none
         - language: javascript-typescript
           build-mode: none
         - language: python
@@ -71,14 +71,6 @@ jobs:
       with:
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
-
-    # Manual build for your mobile folder (replaces autobuild)
-    - name: Build Java/Kotlin in mobile folder
-      if: matrix.language == 'java-kotlin'
-      working-directory: ./mobile
-      run: |
-        chmod +x gradlew
-        ./gradlew assembleDebug
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4

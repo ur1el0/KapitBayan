@@ -299,7 +299,7 @@ def main() -> None:
             resource
             for resource in by_type["microsoft.network/privatednszones"]
             if re.search(
-                r"\.postgres\.database\.azure\.com'?\]?$",
+                r"\.postgres\.database\.azure\.com'(?:,\s*parameters\('[^']+'\)\)\]|\]?$)",
                 arm_expression(resource.get("name")).strip(),
                 re.IGNORECASE,
             )
