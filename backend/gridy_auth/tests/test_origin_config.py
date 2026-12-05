@@ -135,3 +135,12 @@ class ProductionOriginConfigurationTests(TestCase):
 
     def test_refresh_cookie_samesite_policy_defaults_to_strict(self):
         self.assertEqual(getattr(settings, 'REFRESH_COOKIE_SAMESITE', 'Strict'), 'Strict')
+
+    def test_explicit_allowed_hosts_does_not_force_render_hostname(self):
+        from config.settings import get_allowed_hosts
+
+        explicit_hosts = get_allowed_hosts(
+            debug=False,
+            raw_hosts=['kapitbayan.example.gov.ph'],
+        )
+        self.assertEqual(explicit_hosts, ['kapitbayan.example.gov.ph'])
