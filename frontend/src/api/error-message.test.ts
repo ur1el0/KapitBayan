@@ -22,4 +22,13 @@ describe('getSafeApiErrorMessage', () => {
         expect(getSafeApiErrorMessage(apiError(400, { detail: 'Purpose is required.' }), 'Please try again.'))
             .toBe('Purpose is required.');
     });
+
+    it('returns an actionable cold-start/offline message on 503 or timeout', () => {
+        expect(getSafeApiErrorMessage(apiError(503, { detail: 'Service unavailable' }), 'Please try again.'))
+            .toBe('The service is waking up or temporarily unreachable. Please retry in a few seconds.');
+
+        const timeoutError = Object.assign(new AxiosError('timeout of 7000ms exceeded'), { code: 'ECONNABORTED' });
+        expect(getSafeApiErrorMessage(timeoutError, 'Please try again.'))
+            .toBe('The service is waking up or temporarily unreachable. Please retry in a few seconds.');
+    });
 });

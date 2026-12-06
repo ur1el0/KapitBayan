@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kapitbayan-web",
+  "compatibility_date": "2026-04-01",
+  "main": "worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    // Primary backend origin (e.g. Render). Override via `wrangler secret put BACKEND_ORIGIN`.
+    "BACKEND_ORIGIN": "https://gridy.onrender.com",
+    // Optional $0 scale-to-zero backup (e.g. Koyeb/Cloud Run/HF Spaces) used automatically
+    // if BACKEND_ORIGIN returns 502/503/504 (such as Render's 750h/month suspension) or times out.
+    "FALLBACK_BACKEND_ORIGIN": ""
+  }
+}

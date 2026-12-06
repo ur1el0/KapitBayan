@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { isTransientBackendError } from './axios';
 
 function firstErrorMessage(value: unknown): string | undefined {
     if (typeof value === 'string') return value;
@@ -25,6 +26,9 @@ function firstErrorMessage(value: unknown): string | undefined {
 }
 
 export function getSafeApiErrorMessage(error: unknown, fallback: string): string {
+    if (isTransientBackendError(error)) {
+        return 'The service is waking up or temporarily unreachable. Please retry in a few seconds.';
+    }
     if (!axios.isAxiosError(error)) return fallback;
 
     const response = error.response;

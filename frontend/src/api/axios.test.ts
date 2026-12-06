@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
-import { axiosPrivate, axiosPublic, resolveApiBaseUrl } from './axios';
+import { axiosPrivate, axiosPublic, DISCOVERY_TIMEOUT_MS, resolveApiBaseUrl } from './axios';
 import {
     clearAccessToken,
     clearExplicitLogout,
@@ -22,6 +22,25 @@ describe('axios client configuration', () => {
         expect(axiosPublic.defaults.headers['Content-Type']).toBe('application/json');
         expect(axiosPublic.defaults.withCredentials).toBe(true);
         expect(axiosPublic.defaults.baseURL).toBe(axiosPrivate.defaults.baseURL);
+    });
+
+    it('applies bounded 7s discovery timeout on public GET requests', async () => {
+        const originalAdapter = axiosPublic.defaults.adapter;
+        const adapter = vi.fn((config) => Promise.resolve({
+            config,
+            data: [],
+            headers: {},
+            status: 200,
+            statusText: 'OK',
+        }));
+        axiosPublic.defaults.adapter = adapter;
+
+        try {
+            await axiosPublic.get('/auth/public/barangays/');
+            expect(adapter.mock.calls[0][0].timeout).toBe(DISCOVERY_TIMEOUT_MS);
+        } finally {
+            axiosPublic.defaults.adapter = originalAdapter;
+        }
     });
 
     it('uses the same-origin API proxy in production and permits local development overrides', () => {
