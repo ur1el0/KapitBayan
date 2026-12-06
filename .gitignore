@@ -67,3 +67,9 @@ docs/revisions/vulnerability-scan-findings.md
 
 # Vercel project link metadata is local to each developer checkout.
 /frontend/.vercel/
+
+# Local cross-agent handoff and session directories
+/ANTIGRAVITY_HANDOFF.md
+.agents/antigravity-frontend/
+.agents/codex-backend/
+.agents/history/
